@@ -351,7 +351,8 @@ bar.addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v
 const GO={home,menu,list,pg:progress,set:settings};
 // swiping sideways moves between the tab screens. The first tab is on the right. The neighbour is drawn ahead of time,
 // so it comes in with the finger; the real screen takes its place once the slide has ended.
-// Left alone: text fields, the filter strip, the screen edges (the browser's own back swipe) and the transfer screen, where a code may be half pasted.
+// It also starts right at the screen edge: where a browser has its own back swipe there, it cancels the touch and the screen returns.
+// Left alone: text fields, the filter strip and the transfer screen, where a code may be half pasted.
 let sliding=false,ahead={},aheadT=0;
 function peek(v){const el=app.cloneNode(false),was=[view,R];el.inert=true;el.setAttribute('aria-hidden','true');peeking=el;try{GO[v]()}finally{peeking=null;[view,R]=was}return el}
 function forget(){ahead={};clearTimeout(aheadT);aheadT=setTimeout(prepare,300)}
@@ -365,7 +366,7 @@ function prepare(){if(!tabbed()||view=='mv'||calm.matches||!matchMedia('(any-poi
     const done=act=>{if(settling!=stop)return;settling=null;clearTimeout(T);app.style.transform='';if(act)end();A[0].cancel();const off=()=>{for(const a of A)a.cancel();n?.remove()};if(act&&n&&to)requestAnimationFrame(()=>requestAnimationFrame(off));else off();pill.style.transition='';document.body.classList.remove('slid');next=null;side=0},stop=act=>done(act),T=setTimeout(()=>done(true),ms+60);settling=stop;A[0].onfinish=()=>done(true)};
   const back=(v=0)=>{const was=lock;id=null;lock=false;if(!was)return;if(calm.matches||!app.animate){next?.remove();next=null;side=0;app.style.transform=pill.style.translate=pill.style.transition='';document.body.classList.remove('slid');return}run(0,v,i,()=>{})};
   addEventListener('pointerdown',e=>{if(id!==null){back();return}if(e.pointerType=='mouse'||!e.isPrimary||e.target.closest?.('#tabs,#coach'))return;const mid=!!settling;if(mid)settling(true);
-    if(!tabbed()||coaching||view=='mv'||e.clientX<24||e.clientX>innerWidth-24||e.target.closest?.('input,textarea,select,.scr'))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=d=0;i=tabOf(view);pts=[[e.timeStamp,x0]];if(mid)try{app.setPointerCapture(id)}catch{}});
+    if(!tabbed()||coaching||view=='mv'||e.target.closest?.('input,textarea,select,.scr'))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=d=0;i=tabOf(view);pts=[[e.timeStamp,x0]];if(mid)try{app.setPointerCapture(id)}catch{}});
   addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const x=e.clientX-x0,y=e.clientY-y0;if(!lock){if(Math.hypot(x,y)<7)return;if(Math.abs(x)<Math.abs(y)*1.1){id=null;return}if(!tabbed()||tabOf(view)!=i){id=null;return}lock=true;x0=e.clientX;w=Math.max(app.offsetWidth+40,(innerWidth+app.offsetWidth)/2+20);side=0;document.body.classList.add('slid');try{app.setPointerCapture(id)}catch{}}
     dx=e.clientX-x0;pts.push([e.timeStamp,e.clientX]);while(pts.length>2&&e.timeStamp-pts[0][0]>80)pts.shift();put()});
   addEventListener('pointerup',e=>{if(e.pointerId!==id)return;if(!lock){id=null;return}mute=Date.now()+350;const v=(e.clientX-pts[0][1])/Math.max(1,e.timeStamp-pts[0][0]),s=Math.sign(dx),t=TABS[i+s];
