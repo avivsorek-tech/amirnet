@@ -682,8 +682,10 @@ function options(x,opts,label,right,wrong){let tries=0,over=false;const bs=[...d
       if(tries==1){fb.textContent='לא נכון. נסה שוב';wrong&&wrong()}
       else{over=true;fb.textContent='לא נכון. התשובה: '+label(x);const j=opts.indexOf(x);bs[j].className='yes';bs.forEach(o=>o.disabled=true);right(2)}}};
   bs.forEach((b,i)=>b.addEventListener('click',()=>pick(i)));onKey=e=>{const i='1234'.indexOf(e.key);if(i>=0&&e.key)pick(i)}}
-function choice(x){const show=()=>{const opts=shuffle([x,...distract(x)]);$('#foot').innerHTML=`<p class="fb" id="fb" aria-live="polite"></p><div class="opts">${opts.map(o=>`<button data-o>${esc(o.he)}</button>`).join('')}</div>`;$('#tip').hidden=true;
-    options(x,opts,o=>o.he,t=>{$('#mo').innerHTML=sen(x)+hook(x);const ob=$('.opts'),fb=$('#fb');keep(ob,fb);after(x,t==0?2:0,'q')})};
+// a note with English in it, or with a second meaning, gives the answer away: hidden until the word is answered
+const plain=x=>x.he.replace(/ \((?:[^)]*[a-z]|ו?גם)[^)]*\)/gi,'');
+function choice(x){const show=()=>{const opts=shuffle([x,...distract(x)]);$('#foot').innerHTML=`<p class="fb" id="fb" aria-live="polite"></p><div class="opts">${opts.map(o=>`<button data-o>${esc(plain(o))}</button>`).join('')}</div>`;$('#tip').hidden=true;
+    options(x,opts,o=>o.he,t=>{$('#mo').innerHTML=sen(x)+hook(x);const ob=$('.opts'),fb=$('#fb');ob.children[opts.indexOf(x)].textContent=x.he;keep(ob,fb);after(x,t==0?2:0,'q')})};
   draw(head(R.done,R.total)+`<div class="mid"><div class="fc">${wd(x)}${snd(x)}<div id="mo"></div></div><p class="sub" id="tip">${R.mode=='probe'?'בדיקת פתע: ':''}מה התרגום? קודם להיזכר, ואז לבחור.</p></div><div class="foot" id="foot"><button class="go" id="s">הצג תשובות</button></div>`,e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();show()}});
   on('s',show);on('exit',exit);on('say',()=>say(x.w,1));coach('word')}
 function keep(ob,fb){let k=$('#kept');if(!k){k=document.createElement('div');k.id='kept';k.className='foot';k.style.marginBottom='12px';$('#foot').before(k)}k.append(fb,ob)}
@@ -691,7 +693,7 @@ function cloze(x){const opts=shuffle([x,...distract(x,true)]);
   draw(head(R.done,R.total)+`<div class="mid"><div class="fc"><div class="cl" dir="ltr" lang="en" id="cl">${mark(x,()=>'<span class="gap" aria-label="blank"></span>')}</div><div id="mo"></div></div><p class="sub" id="tip">איזו מילה משלימה את המשפט?</p></div><div class="foot" id="foot"><p class="fb" id="fb" aria-live="polite"></p><div class="opts">${opts.map(o=>`<button data-o dir="ltr" lang="en">${esc(o.w)}</button>`).join('')}</div></div>`);
   on('exit',exit);
   options(x,opts,o=>o.w,t=>{$('#cl').innerHTML=mark(x,m=>`<b>${m}</b>`);$('#tip').hidden=true;$('#mo').innerHTML=`<div class="he"><bdi>${esc(x.w)}</bdi> = ${esc(x.he)}</div>`+hook(x);keep($('.opts'),$('#fb'));after(x,t==0?2:t==1?1:0,'c')},
-    ()=>{$('#tip').textContent='רמז, המילה החסרה: '+x.he})}
+    ()=>{$('#tip').textContent='רמז, המילה החסרה: '+plain(x)})}
 function summary(){push();const f=[...R.first],ok=f.filter(a=>a[1]==2).length,bad=f.filter(a=>a[1]!=2).map(a=>M[a[0]]),pt=plan().find(t=>!t.done),nx=pt?.k[0]=='w';
   draw(`<div class="mid">${rest()}<h1>${esc(R.name)}: הסבב הסתיים</h1>${score(ok,f.length,f.map(a=>a[1]==2),'מילים נכון בניסיון ראשון')}
   ${bad.length?`<div><p class="sub">${R.mode=='probe'?'אלה עברו לרשימת הלמידה:':'אלה יחזרו שוב:'}</p><ul class="grp">${bad.map(x=>`<li><bdi>${esc(x.w)}</bdi><span>${esc(x.he)}</span></li>`).join('')}</ul></div>`:''}</div>
