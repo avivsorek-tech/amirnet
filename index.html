@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>הכנה לאמירנט</title>
-<meta name="description" content="אפליקציה להכנה לאמירנט: מילים, תרגול וסימולציה.">
+<title>134Club – הכנה לאמירנט</title>
+<meta name="description" content="134Club: אפליקציה להכנה לאמירנט: מילים, תרגול וסימולציה.">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="אמירנט">
+<meta name="apple-mobile-web-app-title" content="134Club">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#FAFAF8">
+<meta name="theme-color" content="#1F4E8C">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#FAFAF8;--ink:#1F2328;--sub:#555B63;--act:#1F4E8C;--on:#fff;--ok:#1B6B3A;--no:#9A3B12;--line:#D9D9D4;--bar:#555B63}
 :root[data-mode=dark]{color-scheme:dark;--bg:#17191D;--ink:#E4E4E0;--sub:#A9AEB5;--act:#9CC2F0;--on:#17191D;--ok:#8FD0A5;--no:#F0AE8C;--line:#3A3E45;--bar:#A9AEB5}
@@ -65,24 +65,30 @@ form{display:grid;gap:12px}textarea{font:400 17px/1.5 Heebo,Arial,sans-serif;wid
 #hole.off{border:0}
 #coach .dm{position:absolute;overflow:hidden;padding:0 16px;min-height:0}
 
-#spl{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden}
-#spl .stage{position:relative;width:220px;height:210px}#spl .ttl{font-size:30px;font-weight:700;margin:14px 0 4px}#spl .sub{margin:0}
+/* opening screen: the score rolls up to 134, smiles, and makes room for the name */
+#spl{position:fixed;inset:0;z-index:20;background:#1F4E8C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden}
+#spl p{margin:0}.logo{direction:ltr;display:flex;font-size:min(68px,17.4vw);line-height:1;padding-bottom:.62em}
+.num{position:relative;display:flex;font-weight:800;transform-origin:50% 60%}.num>div{height:1em;margin-right:-.035em;clip-path:inset(0 -.1em)}.num span{display:block;height:1em}.reel{transform:translateY(var(--to))}
+.club{font-weight:500;letter-spacing:-.035em}#spl .tgl{font-size:21px}#spl #load{position:absolute;inset-inline:20px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 30px));font-size:16px;color:#D3DEEC}
+.smile{position:absolute;left:50%;top:1.04em;width:.72em;height:.4em;margin-left:-.375em;overflow:visible;fill:none;stroke:#fff;stroke-width:24;stroke-linecap:round;transform-origin:50% 0}.smile path{stroke-dasharray:1 2}
+#spl.err .smile{transform:rotate(180deg);transform-origin:50% 50%}
 .pal{position:absolute;left:62px;bottom:14px;width:96px;height:118px;border-radius:22px;background:var(--act);transform-origin:50% 100%}
 .eye{position:absolute;top:40px;left:24px;width:13px;height:17px;border-radius:50%;background:var(--on)}.eye+.eye{left:59px}
 .mth{position:absolute;top:63px;left:36px;width:24px;height:13px;border:4px solid var(--on);border-top:0;border-radius:0 0 24px 24px}
 .chk{position:absolute;top:61px;width:12px;height:7px;border-radius:50%;background:#F2A08A;opacity:.85}.chk.l{left:12px}.chk.r{right:12px}
-.shd{position:absolute;left:66px;bottom:4px;width:88px;height:8px;border-radius:50%;background:var(--ink);opacity:.16}
-.lt{position:absolute;left:92px;bottom:96px;width:36px;font-size:30px;line-height:1;font-weight:700;color:var(--act);opacity:0}.lt.b,.lt.d{color:var(--ok)}
-.err .eye{height:5px;margin-top:8px}.err .mth{transform:rotate(180deg)}.err .lt{display:none}
 @media(prefers-reduced-motion:no-preference){
-#spl:not(.err) .pal{animation:hop .9s infinite}#spl:not(.err) .shd{animation:shd .9s infinite}#spl:not(.err) .eye{animation:blk 1.8s infinite}
-#spl:not(.err) .lt{animation:pop 1.8s infinite cubic-bezier(.2,.7,.4,1)}.lt.a{--x:-78px;--y:-62px;--r:-18deg}.lt.b{--x:78px;--y:-66px;--r:16deg;animation-delay:.12s!important}.lt.c{--x:-46px;--y:-98px;--r:10deg;animation-delay:.9s!important}.lt.d{--x:48px;--y:-100px;--r:-12deg;animation-delay:1.02s!important}
-#spl.bye{pointer-events:none;animation:gone .24s .18s ease-out forwards}#spl.bye .pal{animation:swp .34s ease-in forwards}#spl.bye .lt,#spl.bye .shd{animation:none;opacity:0}}
-@keyframes hop{0%,100%{transform:scale(1.1,.88);animation-timing-function:cubic-bezier(.2,.7,.4,1)}15%{transform:scale(.95,1.06) translateY(-8px)}48%{transform:translateY(-38px) rotate(3deg);animation-timing-function:cubic-bezier(.6,0,.8,.4)}85%{transform:scale(.97,1.04)}}
-@keyframes shd{0%,100%{transform:scale(1.12)}48%{transform:scale(.6);opacity:.08}}
+#spl:not(.err) .num{animation:settle .4s .78s cubic-bezier(.3,0,.15,1) both}.reel{animation:roll .7s .05s cubic-bezier(.2,.7,.15,1) both}
+.smile path{animation:draw .32s .5s ease-out both}#spl:not(.err) .smile{animation:sway 1.8s 1.5s ease-in-out infinite}
+.club{animation:club .26s 1s ease-out both}#spl .tgl{animation:rise .26s 1.06s ease-out both}#spl:not(.err) #load{animation:rise .3s 1.6s ease-out both}
+#spl.bye{pointer-events:none;animation:gone .26s ease-out forwards}}
+@keyframes settle{from{transform:translateX(1.02em) scale(1.6)}}
+@keyframes roll{from{transform:none}}
+@keyframes draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0}}
+@keyframes club{from{opacity:0;transform:translateX(.3em)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes sway{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes gone{to{opacity:0}}
 @keyframes blk{0%,42%,50%,100%{transform:none}46%{transform:scaleY(.1)}}
-@keyframes pop{0%{opacity:0;transform:scale(.4)}18%{opacity:1}55%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}80%,100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 10px)) rotate(var(--r))}}
-@keyframes swp{to{transform:translateX(120vw) rotate(24deg)}}@keyframes gone{to{opacity:0}}
 [hidden]{display:none!important}
 main{padding-top:max(20px,calc(env(safe-area-inset-top) + 8px));padding-bottom:max(24px,env(safe-area-inset-bottom));padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 /* iPhone: native date fields ignore box-sizing and run past the column, so the native look is off */
@@ -105,7 +111,7 @@ input,select{scroll-margin-bottom:96px}input[type=date]{display:block;max-width:
 #plan .dn .ico{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card))}#plan button>.sub{white-space:nowrap}
 @media(max-width:359px),(max-height:620px){.hero{padding:12px 16px;border-radius:20px}.hero h1{font-size:21px;min-height:58px;padding-inline-end:70px}.hero h1 b{font-size:38px}.hero p{margin-top:8px;font-size:15px}.hero .seg{margin-top:10px}.pet{transform:scale(.74);transform-origin:0 0;inset-inline-end:12px;top:12px}.hm{gap:10px}}
 @media(prefers-reduced-motion:no-preference){.pet .eye{animation:blk 5s 1s infinite}.pet.joy .eye{animation:none}}
-</style></head><body><main id="app"></main><div id="spl"><div class="stage" aria-hidden="true"><b class="lt a" lang="en">A</b><b class="lt b">א</b><b class="lt c" lang="en">B</b><b class="lt d">ב</b><div class="pal"><i class="eye"></i><i class="eye"></i><i class="mth"></i><i class="chk l"></i><i class="chk r"></i></div><i class="shd"></i></div><p class="ttl">הכנה לאמירנט</p><p id="load" class="sub" role="status">טוען את המילים…</p></div>
+</style></head><body><main id="app"></main><div id="spl"><div class="logo" role="img" aria-label="134Club"><div class="num" aria-hidden="true"><div><span>1</span></div><div><div class="reel" style="--to:-3em"><span>0</span><span>1</span><span>2</span><span>3</span></div></div><div><div class="reel" style="--to:-14em"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div></div><svg class="smile" viewBox="174 340 164 92"><path pathLength="1" d="M186 352Q256 418 326 352"/></svg></div><div class="club" aria-hidden="true">Club</div></div><p class="tgl">הכנה לאמירנט</p><p id="load" role="status">טוען את המילים…</p></div>
 <script>
 {
 const $=s=>document.querySelector(s),app=$('#app');
@@ -127,7 +133,7 @@ let lost=false;
 function save(){store();try{lost=!localStorage.getItem(KEY)}catch{lost=true}}
 const push=()=>{},syncText=()=>lost?'הדפדפן לא מאפשר לשמור כאן, למשל בגלישה פרטית. כדאי לפתוח את הקישור בחלון רגיל.':'ההתקדמות נשמרת במכשיר ובדפדפן האלה בלבד. למעבר למכשיר אחר יש קוד העברה.';
 function put(k,o){S.w[k]={b:0,d:0,n:0,e:0,...S.w[k],...o,t:Date.now()};save()}
-function theme(){document.documentElement.dataset.mode=S.set.mode=='auto'?(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')):S.set.mode;$('meta[name=theme-color]').content=document.documentElement.dataset.mode=='dark'?'#17191D':'#FAFAF8'}
+function theme(){document.documentElement.dataset.mode=S.set.mode=='auto'?(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')):S.set.mode;$('meta[name=theme-color]').content=$('#spl')?'#1F4E8C':document.documentElement.dataset.mode=='dark'?'#17191D':'#FAFAF8'}
 // ---- similarity: words that share a Hebrew meaning never compete as answers and are not taught together
 const STOP=new Set(['לא','של','על','את','באופן','דבר','מאוד','בעל','עם','ידי','אם','אל','כל','מן','חדש','להיות','במידה','חוסר','כמו','וגם','יותר']);
 const toks=h=>h.replace(/[()"]/g,' ').split(/[\s,;=]+/).filter(x=>x.length>2&&!STOP.has(x)&&/[א-ת]/.test(x));
@@ -548,8 +554,8 @@ function settings(){view='set';const s=S.set;draw(`<div class="top"><button clas
 theme();
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view=='home'&&W.length)home()});
-// opening screen: shown for about a second at least, so it does not flash, and then the card swipes away
-function lift(){const z=$('#spl');if(!z)return;const off=()=>z.remove();if(calm.matches)return off();setTimeout(()=>{z.className='bye';setTimeout(off,420)},Math.max(0,1300-performance.now()))}
+// opening screen: stays until the name is complete, even when the words load faster, and then fades out
+function lift(){const z=$('#spl');if(!z)return;const off=()=>{z.remove();theme()};if(calm.matches)return off();setTimeout(()=>{z.className='bye';setTimeout(off,280)},Math.max(0,1600-performance.now()))}
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});let RAW=[];
 Promise.all([get('words.json'),get('exam.json')]).then(([j,ex])=>{B=ex;index();
   W=j.map((r,i)=>({w:r[0],he:r[1],p:r[2],l:r[3],s:r[4],i,j:i}));RAW=[...W];for(const x of W)M[x.w]=x;link();
