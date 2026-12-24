@@ -153,7 +153,7 @@ ol{list-style:none;counter-reset:n;padding:0}ol li,.grp ol li{counter-increment:
 .mid[style] .score{justify-items:start}.panel #cf:empty{min-height:0;margin:0}.kind+.cl.sm{margin-top:12px}.top+h1{margin-top:10px}
 .home .top{padding-bottom:14px}#more .seg{max-width:none}.home .top h1{line-height:1.15}.one .ico svg{fill:none}
 @media(max-width:359px),(max-height:620px){.home .top{padding-bottom:0}.home .top h1{font-size:25px}}
-body.tabbed main{touch-action:pan-y pinch-zoom}
+body.tabbed,body.tabbed main{touch-action:pan-y pinch-zoom}body.tabbed main{will-change:transform}main[inert]>*{flex-shrink:0}
 .tmr{width:auto;min-height:44px;padding:4px 16px 4px 14px;border-radius:22px;font-size:16px;font-weight:500;display:flex;align-items:center;gap:7px;color:var(--sub)}.tmr[aria-pressed=true]{color:var(--act);border-color:transparent}.tmr span{font-variant-numeric:tabular-nums;color:inherit}.tmr.up{color:var(--no);background:color-mix(in srgb,var(--no) 9%,var(--card))}
 .ring{stroke-width:3;transform:rotate(-90deg)}.ring circle{opacity:.25}.ring .on{opacity:1;stroke-dasharray:1}.late{color:var(--no);font-weight:500}#tmn:empty{display:none}
 /* floating tab bar: a highlight slides to the current screen. Hidden during practice */
@@ -167,7 +167,8 @@ body.tabbed main{touch-action:pan-y pinch-zoom}
 </style></head><body><main id="app"></main><nav id="tabs" class="off" aria-label="מסכים"></nav><div id="spl"><div class="logo" role="img" aria-label="134Club"><div class="num" aria-hidden="true"><div><span>1</span></div><div><div class="reel" style="--to:-3em"><span>0</span><span>1</span><span>2</span><span>3</span></div></div><div><div class="reel" style="--to:-14em"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div></div><svg class="smile" viewBox="174 340 164 92"><path pathLength="1" d="M186 352Q256 418 326 352"/></svg></div><div class="club" aria-hidden="true">Club</div></div><p class="tgl">הכנה לאמירנט</p><p id="load" role="status">טוען את המילים…</p></div>
 <script>
 {
-const $=s=>document.querySelector(s),app=$('#app');
+let peeking=null; // while a neighbouring tab is drawn ahead of a swipe, its off-page <main>
+const $=s=>(peeking||document).querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='amirnet-v1',shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 // ---- state. w[word]={s:0 known|1 to learn|2 learning, b:box, d:due day, n:day learned, e:errors, m:my hook, t:time}
@@ -208,7 +209,7 @@ const file=n=>ready['f'+n]??=fetch(`audio/${n}.json`).then(r=>{if(!r.ok)throw Er
 const uri=b=>'data:audio/mpeg;base64,'+b,rec=async id=>ready[id]??=uri((await file(id))[0]);
 const wrec=async j=>ready['w'+j]??=uri((await file('w'+(j/50|0)))[j%50]);
 const unlock=()=>{el.src=SIL;el.play().catch(()=>{})};
-function hush(){au=null;el.pause();for(const e of['timeupdate','play','pause','ended','loadedmetadata','durationchange','error'])el['on'+e]=null}
+function hush(){if(peeking)return;au=null;el.pause();for(const e of['timeupdate','play','pause','ended','loadedmetadata','durationchange','error'])el['on'+e]=null}
 let sayN=0;
 function say(t,tap){const x=M[t];if(!x)return;hush();const n=++sayN,go=u=>{if(n!=sayN)return;el.src=u;return el.play()},bad=e=>{const m=$('#se');if(m&&n==sayN&&tap)m.textContent='אין השמעה כרגע ('+(e?.name||e?.message||'שגיאה')+').'};
   const u=ready['w'+x.j];if(u)go(u).catch(bad);else{if(tap)unlock();wrec(x.j).then(go).catch(bad)}}
@@ -227,8 +228,8 @@ function graded(x,r){ // r: 2 first try, 1 needed the hint, 0 wrong
 let view='',R=null,onKey=null,fromSort=false;
 addEventListener('keydown',e=>{if(onKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))onKey(e)});
 // a short fade between screens. What stays the same (top line, reading text, player, sorting buttons) does not move, and input is never held back.
-let drawn='';const calm=matchMedia('(prefers-reduced-motion:reduce)');
-function draw(h,keys){coachOff();const same=drawn==view,w0=app.querySelector('.bar i')?.style.width;app.innerHTML=h;onKey=keys||null;scrollTo(0,0);const from=tabOf(drawn),to=tabOf(view),side=tabbed()&&from>=0&&to>=0&&from!=to?Math.sign(from-to)*32:0;drawn=view;syncTabs();if(sliding||calm.matches||!app.animate)return;
+let drawn='',settling=null;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function draw(h,keys){if(peeking){peeking.innerHTML=h;return}settling?.();forget();coachOff();const same=drawn==view,w0=app.querySelector('.bar i')?.style.width;app.innerHTML=h;onKey=keys||null;scrollTo(0,0);const from=tabOf(drawn),to=tabOf(view),side=tabbed()&&from>=0&&to>=0&&from!=to?Math.sign(from-to)*32:0;drawn=view;syncTabs();if(sliding||calm.matches||!app.animate)return;
   const fade=(e,y)=>e.animate([{opacity:0,...(y?{transform:'translateY('+y+'px)'}:{})},{opacity:1,...(y?{transform:'none'}:{})}],{duration:same?170:220,easing:'ease-out'});
   if(side){for(const e of app.children)e.animate([{opacity:0,transform:`translateX(${side}px)`},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});return}
   const card=app.querySelector('#card'),duo=app.querySelector('.duo');
@@ -258,7 +259,7 @@ const GUIDE={
   sim:[['#ck','זה הזמן שנשאר לפרק. לחיצה מסתירה את השעון.'],['.qb','כאן עוברים בין השאלות. שאלה שכבר ענית עליה נצבעת.'],['#pin','לא בטוח? כאן מסמנים שאלה כדי לחזור אליה.'],['#fin','כאן מסיימים את הפרק. אחרי זה אי אפשר לחזור אליו.']]};
 let coaching=null;
 function coachOff(){if(!coaching)return;const c=coaching;coaching=null;c.end()}
-function coach(k,done){if(coaching||X.tips[k]?.on)return false;const st=GUIDE[k].filter(s=>{const e=$(s[0]);return e&&e.getClientRects().length&&getComputedStyle(e).visibility!='hidden'});if(!st.length)return false;
+function coach(k,done){if(peeking)return;if(coaching||X.tips[k]?.on)return false;const st=GUIDE[k].filter(s=>{const e=$(s[0]);return e&&e.getClientRects().length&&getComputedStyle(e).visibility!='hidden'});if(!st.length)return false;
   const o=document.createElement('div');o.id='coach';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','הסבר קצר');
   o.innerHTML='<div id="hole"></div><svg id="arw" aria-hidden="true"><path id="ln"/><path id="hd"/></svg><div id="bub"><p id="btx" aria-live="polite"></p><div class="brow"><button class="go" id="bn"></button><button class="link" id="bs">דילוג</button></div></div>';
   let i=0,demo=null,hid=null;const q=s=>o.querySelector(s);
@@ -300,7 +301,7 @@ function mergeX(a,b){if(!b||!b.v)return a;const ep=Math.max(a.ep||0,b.ep||0),o={
   for(const s of[a.plan||{},b.plan||{}])for(const d in s)for(const k in s[d])if(s[d][k].t>=ep){const p=o.plan[d]??={},z=s[d][k];if(!p[k]||z.c>p[k].c)p[k]=z}
   for(const f of['sim','of']){const m={};for(const x of[...(a[f]||[]),...(b[f]||[])])if(x.t>=ep)m[x.t]=x;o[f]=Object.values(m).sort((x,y)=>x.t-y.t)}return o}
 try{X=mergeX(X,JSON.parse(localStorage.getItem(XK)))}catch{}
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(XK,JSON.stringify(X))}catch{}};
+const store=()=>{forget();try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(XK,JSON.stringify(X))}catch{}};
 // ---- learner profile and the daily plan
 const wday=t=>(t+4)%7,DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],isOff=t=>!!X.prof?.off?.includes(wday(t));
 const PACE=h=>{const p=[[0,0],[.5,15],[1,30],[2,50],[3,60],[4,80]];for(let i=1;i<p.length;i++)if(h<=p[i][0]){const[a,x]=p[i-1],[b,y]=p[i];return Math.max(5,Math.round((x+(y-x)*(h-a)/(b-a))/5)*5)}return 80};
@@ -336,7 +337,7 @@ const fmtMin=m=>m<60?`${m} דקות`:m%60<8?(m/60|0)==1?'שעה':(m/60|0)==2?'ש
 // break reminder: minutes since this sitting began
 let sit=Date.now(),lastT=Date.now();const touch=()=>{const n=Date.now();if(n-lastT>20*6e4)sit=n;lastT=n};
 for(const e of['pointerdown','keydown'])addEventListener(e,touch,true);
-function rest(){const m=Math.round((Date.now()-sit)/6e4);if(!X.prof?.brk||m<X.prof.brk)return'';sit=Date.now();return`<p class="box" id="brk">למדת ${m} דקות ברצף. זה זמן טוב להפסקה של 10 דקות.</p>`}
+function rest(){if(peeking)return'';const m=Math.round((Date.now()-sit)/6e4);if(!X.prof?.brk||m<X.prof.brk)return'';sit=Date.now();return`<p class="box" id="brk">למדת ${m} דקות ברצף. זה זמן טוב להפסקה של 10 דקות.</p>`}
 const IC=p=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ic=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`,CHEV=ic('<path d="M14.5 6l-6 6 6 6"/>'),YES=ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),NO=ic('<path d="M7 7l10 10M17 7L7 17"/>'),UNDO=ic('<path d="M9 5L4.5 9.500 9 14"/><path d="M5 9.500h9a5 5 0 010 10h-3"/>'),FLAG=ic('<path d="M6 21V4h11l-2.500 4L17 12H6"/>'),SPK=ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 010 6M18 6.500a7.800 7.800 0 010 11"/>'),FIND=ic('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>'),
   PLAY='<svg class="i fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg>',PAUSE='<svg class="i fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 6h2.500v12H7.500zM14 6h2.500v12H14z"/></svg>';
@@ -348,29 +349,35 @@ const bar=$('#tabs'),tabOf=v=>TABS.findIndex(t=>t[0]==(v=='mv'?'set':v)),tabbed=
 bar.innerHTML='<i id="pill"></i>'+TABS.map(([k,t,p])=>`<button data-v="${k}">${IC(p)}<span>${t}</span></button>`).join('');
 bar.addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});GO[v]()});
 const GO={home,menu,list,pg:progress,set:settings};
-// swiping sideways moves between the tab screens. The screen and the highlight follow the finger, and the first tab is on the right.
+// swiping sideways moves between the tab screens. The first tab is on the right. The neighbour is drawn ahead of time,
+// so it comes in with the finger; the real screen takes its place once the slide has ended.
 // Left alone: text fields, the filter strip, the screen edges (the browser's own back swipe) and the transfer screen, where a code may be half pasted.
-let sliding=false;
-{let id=null,x0=0,y0=0,dx=0,i=0,lock=false,pts=[],mute=0;const pill=$('#pill'),W=()=>app.offsetWidth;
-  const put=()=>{const end=!TABS[i+Math.sign(dx)],d=end?dx/4:dx;if(!calm.matches)app.style.transform=`translateX(${d}px)`;pill.style.transition='none';pill.style.setProperty('--i',i+d/W())};
-  const drop=()=>{const was=lock;id=null;lock=false;pill.style.transition='';return was};
-  const back=()=>{if(!drop())return;const t=app.style.transform;app.style.transform='';pill.style.setProperty('--i',i);if(t&&app.animate)app.animate([{transform:t},{transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'})};
-  app.addEventListener('pointerdown',e=>{if(id!==null){back();return}if(e.pointerType=='mouse'||!e.isPrimary||!tabbed()||view=='mv'||e.clientX<24||e.clientX>innerWidth-24||e.target.closest('input,textarea,select,.scr'))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;i=tabOf(view);pts=[[e.timeStamp,x0]]});
-  app.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const x=e.clientX-x0,y=e.clientY-y0;if(!lock){if(Math.hypot(x,y)<10)return;if(Math.abs(x)<Math.abs(y)*1.3){id=null;return}lock=true;x0+=Math.sign(x)*10;try{app.setPointerCapture(id)}catch{}}
-    dx=e.clientX-x0;pts.push([e.timeStamp,e.clientX]);while(pts.length>2&&e.timeStamp-pts[0][0]>90)pts.shift();put()});
-  app.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;if(!lock){id=null;return}mute=Date.now()+350;const v=(e.clientX-pts[0][1])/Math.max(1,e.timeStamp-pts[0][0]),s=Math.sign(dx),t=TABS[i+s];
-    if(!t||tabOf(view)!=i||!(Math.abs(dx)>W()*.3&&v*s>-.1||Math.abs(dx)>24&&v*s>.35))return back();
-    drop();const w=W()+40,from=dx,box=app.getBoundingClientRect(),old=app.cloneNode(true);app.style.transform='';sliding=true;try{GO[t[0]]()}finally{sliding=false}
-    if(calm.matches||!app.animate)return;
-    // the old screen leaves while the new one comes in right behind it
-    old.inert=true;old.setAttribute('aria-hidden','true');old.style.cssText=`position:fixed;margin:0;pointer-events:none;top:${box.top}px;left:${box.left-from}px;width:${box.width}px`;document.body.append(old);
-    const o={duration:300,easing:'cubic-bezier(.23,1,.32,1)'},a=old.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${s*w}px)`}],o);a.onfinish=a.oncancel=()=>old.remove();
-    app.animate([{transform:`translateX(${from-s*w}px)`},{transform:'none'}],o)});
-  app.addEventListener('pointercancel',e=>{if(e.pointerId===id)back()});
+let sliding=false,ahead={},aheadT=0;
+function peek(v){const el=app.cloneNode(false),was=[view,R];el.inert=true;el.setAttribute('aria-hidden','true');peeking=el;try{GO[v]()}finally{peeking=null;[view,R]=was}return el}
+function forget(){ahead={};clearTimeout(aheadT);aheadT=setTimeout(prepare,300)}
+function prepare(){if(!tabbed()||view=='mv'||calm.matches||!matchMedia('(any-pointer:coarse)').matches)return;const i=tabOf(view),v=[i-1,i+1].map(k=>TABS[k]?.[0]).find(v=>v&&!ahead[v]);if(!v)return;if(!document.body.classList.contains('slid'))ahead[v]=peek(v);aheadT=setTimeout(prepare,60)}
+{let id=null,x0=0,y0=0,dx=0,d=0,i=0,w=1,lock=false,pts=[],mute=0,side=0,next=null;const pill=$('#pill'),X3=x=>`translate3d(${x}px,0,0)`;
+  const show=s=>{if(s==side)return;next?.remove();next=null;side=s;const t=TABS[i+s];if(!t)return;next=ahead[t[0]]??=peek(t[0]);next.style.cssText=`position:fixed;top:0;left:${app.offsetLeft}px;width:${app.offsetWidth}px;height:${innerHeight}px;margin:0;overflow:hidden;pointer-events:none;background:var(--bg)`;document.body.insertBefore(next,app.nextSibling)};
+  const put=()=>{if(calm.matches)d=0;else{if(dx)show(Math.sign(dx));const a=Math.abs(dx);d=next?dx:Math.sign(dx)*w*.5*(1-1/(a*.6/w+1));app.style.transform=X3(d);if(next)next.style.transform=X3(d-side*w)}pill.style.transition='none';pill.style.translate=`${-(i+d/w)*100}% 0`};
+  // slides from here to its end at the speed the finger had, then runs end()
+  const run=(to,v,p,end)=>{const rem=Math.abs(to-d)||1,sp=Math.max(0,v*Math.sign(to-d)),ms=Math.max(200,Math.min(360,sp?rem/sp*3:360)),ease=`cubic-bezier(.25,${Math.min(1,Math.max(.4,.25*sp*ms/rem)).toFixed(2)},.25,1)`,o={duration:ms,easing:ease,fill:'forwards'},n=next,s=side,A=[app.animate([{transform:X3(d)},{transform:X3(to)}],o)];
+    if(n)A.push(n.animate([{transform:X3(d-s*w)},{transform:X3(to-s*w)}],o));pill.style.transition=`translate ${ms}ms ${ease}`;pill.style.translate='';pill.style.setProperty('--i',p);
+    const done=act=>{if(settling!=stop)return;settling=null;clearTimeout(T);app.style.transform='';if(act)end();A[0].cancel();const off=()=>{for(const a of A)a.cancel();n?.remove()};if(act&&n&&to)requestAnimationFrame(()=>requestAnimationFrame(off));else off();pill.style.transition='';document.body.classList.remove('slid');next=null;side=0},stop=act=>done(act),T=setTimeout(()=>done(true),ms+60);settling=stop;A[0].onfinish=()=>done(true)};
+  const back=(v=0)=>{const was=lock;id=null;lock=false;if(!was)return;if(calm.matches||!app.animate){next?.remove();next=null;side=0;app.style.transform=pill.style.translate=pill.style.transition='';document.body.classList.remove('slid');return}run(0,v,i,()=>{})};
+  addEventListener('pointerdown',e=>{if(id!==null){back();return}if(e.pointerType=='mouse'||!e.isPrimary||e.target.closest?.('#tabs,#coach'))return;const mid=!!settling;if(mid)settling(true);
+    if(!tabbed()||coaching||view=='mv'||e.clientX<24||e.clientX>innerWidth-24||e.target.closest?.('input,textarea,select,.scr'))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=d=0;i=tabOf(view);pts=[[e.timeStamp,x0]];if(mid)try{app.setPointerCapture(id)}catch{}});
+  addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const x=e.clientX-x0,y=e.clientY-y0;if(!lock){if(Math.hypot(x,y)<7)return;if(Math.abs(x)<Math.abs(y)*1.1){id=null;return}if(!tabbed()||tabOf(view)!=i){id=null;return}lock=true;x0=e.clientX;w=Math.max(app.offsetWidth+40,(innerWidth+app.offsetWidth)/2+20);side=0;document.body.classList.add('slid');try{app.setPointerCapture(id)}catch{}}
+    dx=e.clientX-x0;pts.push([e.timeStamp,e.clientX]);while(pts.length>2&&e.timeStamp-pts[0][0]>80)pts.shift();put()});
+  addEventListener('pointerup',e=>{if(e.pointerId!==id)return;if(!lock){id=null;return}mute=Date.now()+350;const v=(e.clientX-pts[0][1])/Math.max(1,e.timeStamp-pts[0][0]),s=Math.sign(dx),t=TABS[i+s];
+    if(!t||!(Math.abs(dx)>app.offsetWidth*.3&&v*s>-.1||Math.abs(dx)>16&&v*s>.3))return back(v);
+    id=null;lock=false;const go=()=>{sliding=true;try{GO[t[0]]()}finally{sliding=false}};
+    if(calm.matches||!app.animate){pill.style.translate=pill.style.transition='';document.body.classList.remove('slid');return go()}
+    markTab(i+s);run(s*w,v,i+s,go)});
+  addEventListener('pointercancel',e=>{if(e.pointerId===id)back()});
   app.addEventListener('click',e=>{if(Date.now()<mute){e.preventDefault();e.stopPropagation()}},true)}
+const markTab=i=>{for(const b of bar.querySelectorAll('button'))b.dataset.v==TABS[i][0]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
 function syncTabs(){const on=tabbed(),i=tabOf(view);document.body.classList.toggle('tabbed',on);bar.classList.toggle('off',!on);if(!on)return;const pill=$('#pill'),was=pill.style.getPropertyValue('--i');
-  for(const b of bar.querySelectorAll('button'))b.dataset.v==TABS[i][0]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  if(was===String(i))return;pill.style.setProperty('--i',i);if(was!==''&&!calm.matches&&pill.animate)pill.animate([{scale:'1 1'},{scale:'1.16 1.05',offset:.35},{scale:'1 1'}],{duration:380,easing:'ease-out'})}
+  markTab(i);if(was===String(i))return;pill.style.setProperty('--i',i);if(was!==''&&!calm.matches&&pill.animate)pill.animate([{scale:'1 1'},{scale:'1.16 1.05',offset:.35},{scale:'1 1'}],{duration:380,easing:'ease-out'})}
 // two-tone task icons: .lo is the lighter part, .ln a line, .cut is drawn in the tile's color
 const TI={w:'<rect class="lo" x="9" y="2.5" width="12" height="15" rx="3.2"/><rect x="3" y="6.5" width="12" height="15" rx="3.2"/><path class="cut" d="M6.3 17.2L9 10.6l2.7 6.6M7.2 15.2h3.6"/>',sc:'<rect class="lo" x="2.5" y="4" width="19" height="3.4" rx="1.7"/><rect class="lo" x="17.4" y="10.3" width="4.1" height="3.4" rx="1.7"/><rect x="2.5" y="8.9" width="13" height="6.2" rx="3.1"/><rect class="lo" x="9.5" y="16.6" width="12" height="3.4" rx="1.7"/>',rs:'<path class="lo" d="M11 2.5h7a3.5 3.5 0 013.5 3.5v5a3.5 3.5 0 01-2 3.2V17l-3-2.5H11A3.5 3.5 0 017.5 11V6A3.5 3.5 0 0111 2.500z"/><path d="M6 7h7.500a3.5 3.5 0 013.5 3.500v4.500a3.5 3.5 0 01-3.5 3.500H9L5.5 21.500v-3A3.5 3.5 0 012.5 15v-4.500A3.5 3.5 0 016 7z"/><path class="cut" d="M6.8 11.300h6M6.8 14.300h6"/>',rd:'<path class="lo" d="M12.8 6.200C14.8 4.8 17.5 4.3 20.3 4.400A1.3 1.3 0 0121.5 5.700v11.600a1.3 1.3 0 01-1.3 1.300c-2.7 0-5.2.4-7.4 1.700z"/><path d="M11.2 6.200C9.2 4.8 6.5 4.3 3.7 4.400A1.3 1.3 0 002.5 5.700v11.600a1.3 1.3 0 001.3 1.300c2.7 0 5.2.4 7.4 1.700z"/><path class="cut" d="M5.3 8.600c1.2.05 2.2.25 3.2.65M5.3 12c1.2.05 2.2.25 3.2.65"/>',ear:'<path class="ln lo" d="M4.5 15v-2.500a7.5 7.5 0 0115 0V15"/><rect x="2.5" y="13" width="5.8" height="8" rx="2.6"/><rect x="15.7" y="13" width="5.8" height="8" rx="2.6"/>',pen:'<rect class="lo" x="11.5" y="18.3" width="10" height="3.2" rx="1.6"/><path d="M14.3 4.300l4.4 4.400L8.3 19.100a2 2 0 01-1 .55l-3.5.75a1 1 0 01-1.2-1.200l.75-3.500a2 2 0 01.55-1z"/><path class="lo" d="M15.5 3.100l.5-.5a2.2 2.2 0 013.1 0l1.3 1.300a2.2 2.2 0 010 3.100l-.5.5z"/>',sim:'<circle class="lo" cx="12" cy="13.5" r="8.5"/><rect x="9" y="1.8" width="6" height="2.9" rx="1.450"/><path class="ln" d="M12 9v4.700l3 2"/>',of:'<path class="lo" d="M7 2.500h7.200a2 2 0 011.4.6l3.3 3.300a2 2 0 01.6 1.400V18.500a3 3 0 01-3 3H7a3 3 0 01-3-3v-13a3 3 0 013-3z"/><rect x="7.3" y="8" width="6" height="2.2" rx="1.1"/><rect x="7.3" y="12" width="4" height="2.2" rx="1.1"/><circle cx="16.5" cy="16.5" r="5.2"/><path class="cut" d="M14.3 16.700l1.6 1.6 2.9-3.3"/>',err:'<circle class="lo" cx="12" cy="12.5" r="4.2"/><path class="ln" d="M4.2 13a7.9 7.9 0 107.8-8.400H8.5"/><path d="M9.7 1.300v6.600a.7.7 0 01-1.1.55L4.4 5.150a.7.7 0 010-1.100L8.6.75a.7.7 0 011.1.55z"/>',ok:'<circle cx="12" cy="12" r="9.5"/><path class="cut" d="M7.8 12.300l3 3 5.5-6"/>'};
 const segs=a=>`<div class="seg" aria-hidden="true">${a.map(x=>`<i class="${x?'on':'off'}"></i>`).join('')}</div>`,score=(ok,n,a,t)=>`<div class="score"><p class="big"><b>${ok}</b> מתוך ${n}</p>${a&&n<=40?segs(a):''}<p class="sub">${t}</p></div>`;
@@ -448,7 +455,7 @@ function wirePlayer(it){const pp=$('#pp');if(!pp)return;const a=el,fresh=au!=it.
   $('#sk').addEventListener('input',e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration});up()}
 const script=it=>`<details><summary>תמליל ההקלטה</summary><div dir="ltr" lang="en">${it.x.map(([v,t])=>`<p>${it.x.some(z=>z[0]!=v)?`<b>${v=='f'?'Woman':'Man'}:</b> `:''}${esc(t)}</p>`).join('')}</div></details>`;
 // ---- drawing one question
-function main(c){app.className=c}
+function main(c){(peeking||app).className=c}
 const wide=t=>t=='rd'||t=='lc'||t=='ls';
 const gap=q=>esc(q).replace(/ -$/,'\u00a0-').replace('___','<span class="gap" aria-label="blank"></span>');
 function side(it){return it.t=='rd'?`<div class="pas" id="pas" dir="ltr" lang="en" tabindex="0"><h2>${esc(it.ti)}</h2>${it.p.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:it.x?`<div class="aud">${player(it)}</div>`:''}
@@ -557,7 +564,7 @@ function menu(){view='menu';main('');const row=(k,t,sub)=>`<li><button data-k="$
   <h2>חזרה ומבחנים</h2><ul class="pl big grp">${ms?row('err','חזרה על טעויות',ms==1?'שאלה אחת מחכה':ms+' שאלות מחכות'):''}${row('sim','סימולציה מלאה','כל הפרקים ברצף, עם שעון')}${row('ni','מבחן תרגול רשמי של מאל"ו','באתר מאל"ו')}${row('of','פרק אנגלית רשמי','22 שאלות, 20 דקות')}</ul>
   <h2>פרקים ניסיוניים</h2><p class="sub">מופיעים בסוף הבחינה. הם יכולים להוסיף עד 2 נקודות, ולא מורידים.</p><ul class="pl grp half">${['lc','ls','gr','wf','wr'].map(k=>`<li><button data-k="${k}">${tico({k})}<span>${TN[k]}</span></button></li>`).join('')}</ul>
   <p class="sub note">השאלות, הקטעים וההקלטות באפליקציה נכתבו לתרגול בסגנון הבחינה, ואינם של מאל"ו. ההקלטות בקול ממוחשב.</p>`);
-  document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>doTask(b.dataset.k)))}
+  (peeking||document).querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>doTask(b.dataset.k)))}
 function progress(){view='pg';main('');const all=W.length,kn=W.filter(x=>S.w[x.w]?.s==0||S.w[x.w]?.s==2&&S.w[x.w].b>=4).length,le=W.filter(x=>S.w[x.w]?.s==1||S.w[x.w]?.s==2&&S.w[x.w].b<4).length;
   const by={};for(const k in X.q)if(QK[k]){const t=QK[k].it.t;by[t]??=[0,0];by[t][0]+=X.q[k].r;by[t][1]++}const dt=t=>{const d=new Date(t);return d.getDate()+'.'+(d.getMonth()+1)};
   const N=n=>n.toLocaleString('en-US'),res=[...X.sim.map(s=>({...s,k:'sim',m:'סימולציה'})),...X.of.map(s=>({...s,k:'of',m:'פרק רשמי'}))].sort((a,b)=>b.t-a.t),pct=(a,b)=>Math.round(a/b*100);
