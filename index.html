@@ -72,10 +72,6 @@ form{display:grid;gap:12px}textarea{font:400 17px/1.5 Heebo,Arial,sans-serif;wid
 .club{font-weight:500;letter-spacing:-.035em}#spl .tgl{font-size:21px}#spl #load{position:absolute;inset-inline:20px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 30px));font-size:16px;color:#D3DEEC}
 .smile{position:absolute;left:50%;top:1.04em;width:.72em;height:.4em;margin-left:-.375em;overflow:visible;fill:none;stroke:#fff;stroke-width:24;stroke-linecap:round;transform-origin:50% 0}.smile path{stroke-dasharray:1 2}
 #spl.err .smile{transform:rotate(180deg);transform-origin:50% 50%}
-.pal{position:absolute;left:62px;bottom:14px;width:96px;height:118px;border-radius:22px;background:var(--act);transform-origin:50% 100%}
-.eye{position:absolute;top:40px;left:24px;width:13px;height:17px;border-radius:50%;background:var(--on)}.eye+.eye{left:59px}
-.mth{position:absolute;top:63px;left:36px;width:24px;height:13px;border:4px solid var(--on);border-top:0;border-radius:0 0 24px 24px}
-.chk{position:absolute;top:61px;width:12px;height:7px;border-radius:50%;background:#F2A08A;opacity:.85}.chk.l{left:12px}.chk.r{right:12px}
 @media(prefers-reduced-motion:no-preference){
 #spl:not(.err) .num{animation:settle .4s .78s cubic-bezier(.3,0,.15,1) both}.reel{animation:roll .7s .05s cubic-bezier(.2,.7,.15,1) both}
 .smile path{animation:draw .32s .5s ease-out both}#spl:not(.err) .smile{animation:sway 1.8s 1.5s ease-in-out infinite}
@@ -88,7 +84,6 @@ form{display:grid;gap:12px}textarea{font:400 17px/1.5 Heebo,Arial,sans-serif;wid
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes sway{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
 @keyframes gone{to{opacity:0}}
-@keyframes blk{0%,42%,50%,100%{transform:none}46%{transform:scaleY(.1)}}
 [hidden]{display:none!important}
 main{padding-top:max(20px,calc(env(safe-area-inset-top) + 8px));padding-bottom:max(24px,env(safe-area-inset-bottom));padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 /* iPhone: native date fields ignore box-sizing and run past the column, so the native look is off */
@@ -101,17 +96,15 @@ input,select{scroll-margin-bottom:96px}input[type=date]{display:block;max-width:
 .hero h1{margin:0;font-size:26px;line-height:1.2;padding-inline-end:104px;min-height:76px;display:flex;flex-direction:column;justify-content:center}.hero h1 b{font-size:50px;line-height:1;font-variant-numeric:tabular-nums}
 .hero p{margin:12px 0 0;font-size:16px;line-height:1.35;color:#fff}.hero .cnt{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
 .hero .seg{display:flex;gap:5px;margin-top:14px}.hero .seg i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.26)}.hero .seg .on{background:#fff}
-.pet{position:absolute;inset-inline-end:22px;top:16px;width:72px;height:80px}.pet .pal{inset:0;left:0;bottom:0;width:72px;height:80px;border-radius:18px;background:#fff;transform:rotate(-6deg)}
-.pet .eye{background:var(--hero);top:27px;left:18px;width:10px;height:13px}.pet .eye+.eye{left:44px}.pet .mth{border-color:var(--hero);top:44px;left:26px;width:20px;height:11px;border-width:3.5px;border-top:0}.pet .chk{top:43px;width:9px;height:6px}.pet .chk.l{left:9px}.pet .chk.r{right:9px}
-.pet.joy .eye{height:7px;background:none;border:3.5px solid var(--hero);border-bottom:0;border-radius:10px 10px 0 0;width:13px;top:30px;left:16px}.pet.joy .eye+.eye{left:43px}
+.pet{position:absolute;left:20px;top:16px;width:78px;height:78px;border-radius:18px;background:#fff;color:var(--hero);direction:ltr;display:grid;justify-items:center;align-content:center;gap:5px}
+.pet b{font-size:35px;line-height:26px;font-weight:800;letter-spacing:-.02em}.pet svg{width:25px;height:12px;overflow:visible;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}.pet.joy svg{width:33px;height:16px}
 .hero .go{margin-top:14px;min-height:52px;background:#fff;border-color:#fff;color:var(--hero);font-weight:700;font-size:18px}.hero .go:focus-visible{outline-color:#fff}
 #plan{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px}#plan:empty{display:none}
 #plan li{border:0}#plan button{grid-template-columns:36px 1fr auto;gap:12px;min-height:52px;padding:6px 10px;border-radius:16px;align-items:center}
 #plan .ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--act);background:color-mix(in srgb,var(--act) 10%,var(--card))}#plan .ico svg{width:21px;height:21px}
 #plan .now button{background:color-mix(in srgb,var(--act) 10%,var(--card));color:var(--ink)}#plan .now .ico{background:var(--act);color:var(--on)}#plan .now button>.sub{color:var(--act)}
 #plan .dn .ico{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card))}#plan button>.sub{white-space:nowrap}
-@media(max-width:359px),(max-height:620px){.hero{padding:12px 16px;border-radius:20px}.hero h1{font-size:21px;min-height:58px;padding-inline-end:70px}.hero h1 b{font-size:38px}.hero p{margin-top:8px;font-size:15px}.hero .seg{margin-top:10px}.hero .go{margin-top:10px;min-height:48px;font-size:17px;padding:8px}.pet{transform:scale(.74);transform-origin:0 0;inset-inline-end:12px;top:12px}.hm{gap:10px}}
-@media(prefers-reduced-motion:no-preference){.pet .eye{animation:blk 5s 1s infinite}.pet.joy .eye{animation:none}}
+@media(max-width:359px),(max-height:620px){.hero{padding:12px 16px;border-radius:20px}.hero h1{font-size:21px;min-height:58px;padding-inline-end:70px}.hero h1 b{font-size:38px}.hero p{margin-top:8px;font-size:15px}.hero .seg{margin-top:10px}.hero .go{margin-top:10px;min-height:48px;font-size:17px;padding:8px}.pet{transform:scale(.74);transform-origin:0 0;left:12px;top:12px}.hm{gap:10px}}
 </style></head><body><main id="app"></main><div id="spl"><div class="logo" role="img" aria-label="134Club"><div class="num" aria-hidden="true"><div><span>1</span></div><div><div class="reel" style="--to:-3em"><span>0</span><span>1</span><span>2</span><span>3</span></div></div><div><div class="reel" style="--to:-14em"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div></div><svg class="smile" viewBox="174 340 164 92"><path pathLength="1" d="M186 352Q256 418 326 352"/></svg></div><div class="club" aria-hidden="true">Club</div></div><p class="tgl">הכנה לאמירנט</p><p id="load" role="status">טוען את המילים…</p></div>
 <script>
 {
@@ -292,7 +285,7 @@ const TK={w1:'w',w2:'w',ni:'of',lc:'ear',ls:'ear',gr:'pen',wf:'pen',wr:'pen'},ti
 function home(){view='home';R=null;hush();main('home');if(!X.prof)return onboard();if(!X.prof.per)return onboard(3);const L=left(),ts=plan(),nx=ts.find(t=>!t.done),rem=ts.filter(t=>!t.done).reduce((n,t)=>n+t.min,0),off=isOff(today())&&L>0,du=due().length,sv=simSaved();
   const n=ts.length,dn=ts.filter(t=>t.done).length,note=L<0?'אפשר לעדכן את התאריך בהגדרות.':L==0?'לא לומדים היום מילים חדשות. לענות על כל שאלה, גם בניחוש.':off?'היום יום חופש לפי התוכנית שלך.'+(du?` אם בכל זאת מתחשק, מחכות ${du} חזרות.`:''):nx?'':'סיימת את התוכנית להיום. כל הכבוד.';
   draw(`<div class="top"><button id="st" class="gear" aria-label="הגדרות" title="הגדרות">${GEAR}</button><span>${new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="mid hm" style="text-align:start;justify-content:flex-start">${rest()}
-  <section class="hero"><h1>${L>1?`<span>עוד <b>${L}</b> ימים</span><span>למבחן</span>`:L==1?'המבחן מחר':L==0?'המבחן היום. בהצלחה!':'תאריך המבחן עבר'}</h1><div class="pet${n&&!nx?' joy':''}" aria-hidden="true"><div class="pal"><i class="eye"></i><i class="eye"></i><i class="mth"></i><i class="chk l"></i><i class="chk r"></i></div></div>
+  <section class="hero"><h1>${L>1?`<span>עוד <b>${L}</b> ימים</span><span>למבחן</span>`:L==1?'המבחן מחר':L==0?'המבחן היום. בהצלחה!':'תאריך המבחן עבר'}</h1><div class="pet${n&&!nx?' joy':''}" aria-hidden="true"><b>134</b><svg viewBox="0 0 25 12"><path d="M2 2Q12.5 12 23 2"/></svg></div>
   ${n?`<div class="seg" aria-hidden="true">${ts.map((_,i)=>`<i${i<dn?' class="on"':''}></i>`).join('')}</div>`:''}<p class="cnt">${note?`<span>${note}</span>`:`<span>${dn?`בוצעו ${dn} מתוך ${n}`:`${n==1?'משימה אחת':n+' משימות'} להיום`}</span><span>בערך ${fmtMin(rem)}</span>`}</p><button class="go" id="go">${nx?dn?'למשימה הבאה':'התחל את המשימה הראשונה':off&&du?'חזרות קצרות':'תרגול נוסף'}</button></section>
   ${sv?'<button id="rsm">המשך הסימולציה שהופסקה</button>':''}
   <ul id="plan">${ts.map(t=>`<li class="${t.done?'dn':t==nx?'now':''}"><button data-k="${t.k}"><span class="ico">${tico(t)}</span><span>${esc(t.name)}${t.need>1&&!t.done?` <span class="sub">(${count(t.k)} מתוך ${t.need})</span>`:''}</span><span class="sub">${t.done?'בוצע':`${t.min} דק'`}</span></button></li>`).join('')}</ul></div>
