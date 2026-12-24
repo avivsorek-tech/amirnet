@@ -153,6 +153,7 @@ ol{list-style:none;counter-reset:n;padding:0}ol li,.grp ol li{counter-increment:
 .mid[style] .score{justify-items:start}.panel #cf:empty{min-height:0;margin:0}.kind+.cl.sm{margin-top:12px}.top+h1{margin-top:10px}
 .home .top{padding-bottom:14px}#more .seg{max-width:none}.home .top h1{line-height:1.15}.one .ico svg{fill:none}
 @media(max-width:359px),(max-height:620px){.home .top{padding-bottom:0}.home .top h1{font-size:25px}}
+body.tabbed main{touch-action:pan-y pinch-zoom}
 /* floating tab bar: a highlight slides to the current screen. Hidden during practice */
 #tabs{position:fixed;z-index:5;left:12px;right:12px;bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));max-width:480px;margin:auto;height:66px;padding:4px;border-radius:33px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--line);box-shadow:0 6px 24px rgba(12,16,22,.14)}
 #tabs button{position:relative;min-height:0;height:100%;border:0;border-radius:29px;padding:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;line-height:1.2;font-weight:400;color:var(--ink);white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -225,7 +226,7 @@ let view='',R=null,onKey=null,fromSort=false;
 addEventListener('keydown',e=>{if(onKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))onKey(e)});
 // a short fade between screens. What stays the same (top line, reading text, player, sorting buttons) does not move, and input is never held back.
 let drawn='';const calm=matchMedia('(prefers-reduced-motion:reduce)');
-function draw(h,keys){coachOff();const same=drawn==view,w0=app.querySelector('.bar i')?.style.width;app.innerHTML=h;onKey=keys||null;scrollTo(0,0);const from=tabOf(drawn),to=tabOf(view),side=tabbed()&&from>=0&&to>=0&&from!=to?Math.sign(from-to)*32:0;drawn=view;syncTabs();if(calm.matches||!app.animate)return;
+function draw(h,keys){coachOff();const same=drawn==view,w0=app.querySelector('.bar i')?.style.width;app.innerHTML=h;onKey=keys||null;scrollTo(0,0);const from=tabOf(drawn),to=tabOf(view),side=tabbed()&&from>=0&&to>=0&&from!=to?Math.sign(from-to)*32:0;drawn=view;syncTabs();if(sliding||calm.matches||!app.animate)return;
   const fade=(e,y)=>e.animate([{opacity:0,...(y?{transform:'translateY('+y+'px)'}:{})},{opacity:1,...(y?{transform:'none'}:{})}],{duration:same?170:220,easing:'ease-out'});
   if(side){for(const e of app.children)e.animate([{opacity:0,transform:`translateX(${side}px)`},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});return}
   const card=app.querySelector('#card'),duo=app.querySelector('.duo');
@@ -245,7 +246,7 @@ const head=(i,n)=>`<div class="top"><button class="link" id="exit">יציאה</b
 function exit(){push();home()}
 // ---- first-time guides: a dimmed screen, an arrow to the control, one short sentence. X.tips[key]={on:1 seen|0 show again,t}
 const GUIDE={
-  home:[['.hero','כאן מופיעה תמיד המשימה הבאה. לוחצים על "התחל", ובסיום עוברים לבאה.'],['#more','כאן שאר המשימות של היום. לחיצה פותחת את הרשימה, ואפשר לבחור ממנה כל משימה.'],['#tabs','כאן עוברים בין המסכים: בית, תרגול חופשי, רשימת המילים, ההתקדמות וההגדרות. בהגדרות משנים את התוכנית ועוברים למכשיר אחר. בזמן תרגול הסרגל מוסתר.']],
+  home:[['.hero','כאן מופיעה תמיד המשימה הבאה. לוחצים על "התחל", ובסיום עוברים לבאה.'],['#more','כאן שאר המשימות של היום. לחיצה פותחת את הרשימה, ואפשר לבחור ממנה כל משימה.'],['#tabs','כאן עוברים בין המסכים: בית, תרגול חופשי, רשימת המילים, ההתקדמות וההגדרות. בהגדרות משנים את התוכנית ועוברים למכשיר אחר. אפשר גם להחליק את המסך לצדדים. בזמן תרגול הסרגל מוסתר.']],
   sort:[['#card','מחליקים את הכרטיס: ימינה אם יודעים את התרגום, שמאלה אם לא.','swipe'],['.two','אפשר גם ללחוץ על הכפתורים במקום להחליק.']],
   undo:[['#u','טעית? כאן חוזרים למילה הקודמת ועונים שוב.']],
   word:[['#say','כאן שומעים איך אומרים את המילה.'],['#s','קודם מנסים להיזכר בתרגום. רק אז לוחצים כאן ובוחרים תשובה.']],
@@ -343,7 +344,28 @@ const MOVE='<rect x="3" y="7" width="8" height="13" rx="2"/><path d="M14 4h5a2 2
 const TABS=[['home','בית','<path class="home-in" d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1z"/>'],['menu','תרגול','<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'],['list','מילים','<path d="M5 6h14M5 12h14M5 18h9"/>'],['pg','התקדמות','<path d="M5 20v-6M12 20V9M19 20V4"/>'],['set','הגדרות',GEAR]];
 const bar=$('#tabs'),tabOf=v=>TABS.findIndex(t=>t[0]==(v=='mv'?'set':v)),tabbed=()=>!!X.prof?.per&&tabOf(view)>=0;
 bar.innerHTML='<i id="pill"></i>'+TABS.map(([k,t,p])=>`<button data-v="${k}">${IC(p)}<span>${t}</span></button>`).join('');
-bar.addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});({home,menu,list,pg:progress,set:settings})[v]()});
+bar.addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});GO[v]()});
+const GO={home,menu,list,pg:progress,set:settings};
+// swiping sideways moves between the tab screens. The screen and the highlight follow the finger, and the first tab is on the right.
+// Left alone: text fields, the filter strip, the screen edges (the browser's own back swipe) and the transfer screen, where a code may be half pasted.
+let sliding=false;
+{let id=null,x0=0,y0=0,dx=0,i=0,lock=false,pts=[],mute=0;const pill=$('#pill'),W=()=>app.offsetWidth;
+  const put=()=>{const end=!TABS[i+Math.sign(dx)],d=end?dx/4:dx;if(!calm.matches)app.style.transform=`translateX(${d}px)`;pill.style.transition='none';pill.style.setProperty('--i',i+d/W())};
+  const drop=()=>{const was=lock;id=null;lock=false;pill.style.transition='';return was};
+  const back=()=>{if(!drop())return;const t=app.style.transform;app.style.transform='';pill.style.setProperty('--i',i);if(t&&app.animate)app.animate([{transform:t},{transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'})};
+  app.addEventListener('pointerdown',e=>{if(id!==null){back();return}if(e.pointerType=='mouse'||!e.isPrimary||!tabbed()||view=='mv'||e.clientX<24||e.clientX>innerWidth-24||e.target.closest('input,textarea,select,.scr'))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;i=tabOf(view);pts=[[e.timeStamp,x0]]});
+  app.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const x=e.clientX-x0,y=e.clientY-y0;if(!lock){if(Math.hypot(x,y)<10)return;if(Math.abs(x)<Math.abs(y)*1.3){id=null;return}lock=true;x0+=Math.sign(x)*10;try{app.setPointerCapture(id)}catch{}}
+    dx=e.clientX-x0;pts.push([e.timeStamp,e.clientX]);while(pts.length>2&&e.timeStamp-pts[0][0]>90)pts.shift();put()});
+  app.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;if(!lock){id=null;return}mute=Date.now()+350;const v=(e.clientX-pts[0][1])/Math.max(1,e.timeStamp-pts[0][0]),s=Math.sign(dx),t=TABS[i+s];
+    if(!t||tabOf(view)!=i||!(Math.abs(dx)>W()*.3&&v*s>-.1||Math.abs(dx)>24&&v*s>.35))return back();
+    drop();const w=W()+40,from=dx,box=app.getBoundingClientRect(),old=app.cloneNode(true);app.style.transform='';sliding=true;try{GO[t[0]]()}finally{sliding=false}
+    if(calm.matches||!app.animate)return;
+    // the old screen leaves while the new one comes in right behind it
+    old.inert=true;old.setAttribute('aria-hidden','true');old.style.cssText=`position:fixed;margin:0;pointer-events:none;top:${box.top}px;left:${box.left-from}px;width:${box.width}px`;document.body.append(old);
+    const o={duration:300,easing:'cubic-bezier(.23,1,.32,1)'},a=old.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${s*w}px)`}],o);a.onfinish=a.oncancel=()=>old.remove();
+    app.animate([{transform:`translateX(${from-s*w}px)`},{transform:'none'}],o)});
+  app.addEventListener('pointercancel',e=>{if(e.pointerId===id)back()});
+  app.addEventListener('click',e=>{if(Date.now()<mute){e.preventDefault();e.stopPropagation()}},true)}
 function syncTabs(){const on=tabbed(),i=tabOf(view);document.body.classList.toggle('tabbed',on);bar.classList.toggle('off',!on);if(!on)return;const pill=$('#pill'),was=pill.style.getPropertyValue('--i');
   for(const b of bar.querySelectorAll('button'))b.dataset.v==TABS[i][0]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   if(was===String(i))return;pill.style.setProperty('--i',i);if(was!==''&&!calm.matches&&pill.animate)pill.animate([{scale:'1 1'},{scale:'1.16 1.05',offset:.35},{scale:'1 1'}],{duration:380,easing:'ease-out'})}
