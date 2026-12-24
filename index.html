@@ -154,6 +154,8 @@ ol{list-style:none;counter-reset:n;padding:0}ol li,.grp ol li{counter-increment:
 .home .top{padding-bottom:14px}#more .seg{max-width:none}.home .top h1{line-height:1.15}.one .ico svg{fill:none}
 @media(max-width:359px),(max-height:620px){.home .top{padding-bottom:0}.home .top h1{font-size:25px}}
 body.tabbed main{touch-action:pan-y pinch-zoom}
+.tmr{width:auto;min-height:44px;padding:4px 16px 4px 14px;border-radius:22px;font-size:16px;font-weight:500;display:flex;align-items:center;gap:7px;color:var(--sub)}.tmr[aria-pressed=true]{color:var(--act);border-color:transparent}.tmr span{font-variant-numeric:tabular-nums;color:inherit}.tmr.up{color:var(--no);background:color-mix(in srgb,var(--no) 9%,var(--card))}
+.ring{stroke-width:3;transform:rotate(-90deg)}.ring circle{opacity:.25}.ring .on{opacity:1;stroke-dasharray:1}.late{color:var(--no);font-weight:500}#tmn:empty{display:none}
 /* floating tab bar: a highlight slides to the current screen. Hidden during practice */
 #tabs{position:fixed;z-index:5;left:12px;right:12px;bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));max-width:480px;margin:auto;height:66px;padding:4px;border-radius:33px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--line);box-shadow:0 6px 24px rgba(12,16,22,.14)}
 #tabs button{position:relative;min-height:0;height:100%;border:0;border-radius:29px;padding:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;line-height:1.2;font-weight:400;color:var(--ink);white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -242,7 +244,7 @@ function next(){const du=due();if(du.length)return quiz('חזרה',du.slice(0,12
   const ex=lrn().sort((a,b)=>S.w[b.w].e-S.w[a.w].e||S.w[a.w].b-S.w[b.w].b).slice(0,40);
   if(ex.length)return quiz('תרגול נוסף',shuffle(ex).slice(0,12).map(x=>({x,k:'c'})),'extra');
   draw(`<div class="mid"><h1>אין מה לתרגל כרגע</h1><p>${cap()?'כל המילים מסומנות כידועות.':'בימים האחרונים לפני המבחן לא מוסיפים מילים חדשות, רק חוזרים.'}</p></div><button class="go" id="h">למסך הבית</button>`);on('h',home)}
-const head=(i,n)=>`<div class="top"><button class="link" id="exit">יציאה</button><span dir="ltr">${i} / ${n}</span></div><div class="bar"><i style="width:${i/n*100}%"></i></div>`;
+const head=(i,n,x='')=>`<div class="top"><button class="link" id="exit">יציאה</button>${x}<span dir="ltr">${i} / ${n}</span></div><div class="bar"><i style="width:${i/n*100}%"></i></div>`;
 function exit(){push();home()}
 // ---- first-time guides: a dimmed screen, an arrow to the control, one short sentence. X.tips[key]={on:1 seen|0 show again,t}
 const GUIDE={
@@ -452,17 +454,29 @@ const gap=q=>esc(q).replace(/ -$/,'\u00a0-').replace('___','<span class="gap" ar
 function side(it){return it.t=='rd'?`<div class="pas" id="pas" dir="ltr" lang="en" tabindex="0"><h2>${esc(it.ti)}</h2>${it.p.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:it.x?`<div class="aud">${player(it)}</div>`:''}
 function stem(c){const t=c.it.t,q=c.q;return t=='ls'?'<p class="sub">מה ממשיך את ההקלטה?</p>':t=='wf'?`<div class="cl" dir="ltr" lang="en">${gap(q.q)}</div><div class="base" dir="ltr" lang="en">${esc(q.b)}</div>`:`<div class="cl ${t=='rd'||t=='rs'?'sm':''}" dir="ltr" lang="en">${gap(q.q)}</div>`}
 const frame=(it,left,right)=>left?`<div class="duo"><div>${left}</div><div>${right}</div></div>`:`<div class="mid qs">${right}</div>`;
+// ---- optional timer. Lengths are the official ones per section (NITE), split evenly between its questions.
+// It never cuts anyone off: after zero it counts the extra time. Explanations and guides do not use up time.
+const PERQ={sc:60,rs:120,rd:180,lc:84,ls:60,gr:60,wf:45},CLK=ic('<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 1.500M9.500 2.500h5"/>');
+let TM=null,tmLoop=0;
+const TBTN='<button class="tmr" id="tmr"></button>',tmLeft=()=>TM.left-(TM.at?Date.now()-TM.at:0),tmRun=()=>{if(TM.on&&!TM.at){TM.at=Date.now();TM.used=true}},tmHold=()=>{if(TM?.at){TM.left=tmLeft();TM.at=0}};
+const tmText=ms=>ms>0?mmss(Math.ceil(ms/1000)):'+'+mmss(-ms/1000),tmSum=()=>TM?.used?`<p class="sub">${(l=>l>=0?`סיימת בזמן: ${mmss((TM.all-l)/1000)} מתוך ${mmss(TM.all/1000)}`:`עברת את הזמן ב-${mmss(-l/1000)}, מתוך ${mmss(TM.all/1000)}`)(tmLeft())}</p>`:'';
+function tmSet(sec,auto=true){clearInterval(tmLoop);TM={all:sec*1000,left:sec*1000,at:0,on:auto&&!!S.set.tmr,used:false,told:false};let last=Date.now();
+  tmLoop=setInterval(()=>{const n=Date.now();if(coaching&&TM.at)TM.at+=n-last;last=n;$('#tmr')?tmShow():clearInterval(tmLoop)},250)}
+function tmShow(){const b=$('#tmr'),l=tmLeft(),up=l<=0,key=TM.on?tmText(l):'';if(b.dataset.k!==key){b.dataset.k=key;b.setAttribute('aria-pressed',TM.on);b.classList.toggle('up',TM.on&&up);b.setAttribute('aria-label',TM.on?`טיימר, ${up?'נגמר הזמן':'נשארו '+key}. לחיצה עוצרת`:`הפעלת טיימר, ${mmss(TM.all/1000)} כמו במבחן`);
+    b.innerHTML=TM.on?(up?CLK:`<svg class="i ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="on" cx="12" cy="12" r="9" pathLength="1" style="stroke-dashoffset:${(1-l/TM.all).toFixed(3)}"/></svg>`)+`<span dir="ltr">${key}</span>`:CLK+'<span>טיימר</span>'}
+  if(TM.at&&up&&!TM.told){TM.told=true;const k=$('#tmn')||$('.kind span:last-child');if(k){if(k.id!='tmn')k.parentElement.style.minHeight=k.parentElement.offsetHeight+'px';k.setAttribute('role','status');k.textContent='נגמר הזמן. אפשר לסיים בנחת.';k.classList.add('late')}}}
+function tmWire(){tmRun();tmShow();on('tmr',()=>{TM.on=!TM.on;if(TM.on){if(!TM.lock)tmRun()}else tmHold();Object.assign(S.set,{tmr:TM.on,t:Date.now()});save();tmShow()})}
 // ---- practice: one question at a time, a second try, then a short explanation
 let P=null;
 function round(t){const l=lvOf(t);if(t=='wr')return write(choose('wr',2,1)[0]);prac(TN[t],flat(choose(t,l,t=='lc'?1+(l<3):NUM[t])),t)}
 function errors(){const k=mist().slice(0,8).map(k=>QK[k]);if(!k.length)return home();k.sort((a,b)=>a.it.id<b.it.id?-1:a.it.id>b.it.id?1:0);prac('חזרה על טעויות',k,'err')}
-function prac(name,qs,k){view='prac';P={name,qs,k,i:0,ok:[],ps:0,pid:''};pstep()}
+function prac(name,qs,k){view='prac';P={name,qs,k,i:0,ok:[],ps:0,pid:''};tmSet(qs.reduce((n,c)=>n+PERQ[c.it.t],0));pstep()}
 function pstep(){if(P.i>=P.qs.length)return pend();const c=P.qs[P.i],it=c.it,w=wide(it.t),perm=c.q.o?shuffle([0,1,2,3]):null;let tries=0,over=false;if(!it.x)hush();main(w?'wide':'');
   const body=perm?`<div class="opts en">${perm.map((o,j)=>`<button data-o="${o}">${esc(c.q.o[o])}</button>`).join('')}</div>`:`<form id="wf"><input id="wi" type="text" dir="ltr" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="המילה החדשה"><button class="go">בדיקה</button></form>`;
-  draw(head(P.i,P.qs.length)+`${kindT(it.t)}`+frame(it,side(it),stem(c)+body+`<p class="fb" id="fb" aria-live="polite"></p><div id="ex"></div>`));
+  draw(head(P.i,P.qs.length,TBTN)+`${kindT(it.t)}`+frame(it,side(it),stem(c)+body+`<p class="fb" id="fb" aria-live="polite"></p><div id="ex"></div>`));
   const ps=$('#pas');if(ps){if(P.pid==it.id)ps.scrollTop=P.ps;P.pid=it.id;ps.addEventListener('scroll',()=>P.ps=ps.scrollTop)}
-  wirePlayer(it);on('exit',()=>{hush();exit()});const fb=$('#fb'),bs=[...document.querySelectorAll('[data-o]')];
-  const fin=ok=>{over=true;P.ok.push(ok);X.q[c.key]={r:ok?1:0,t:Date.now()};save();const ans=c.q.o?'':`<p>התשובה: <b dir="ltr">${c.q.a.map(esc).join(' / ')}</b></p>`;
+  TM.lock=false;tmWire();wirePlayer(it);on('exit',()=>{hush();exit()});const fb=$('#fb'),bs=[...document.querySelectorAll('[data-o]')];
+  const fin=ok=>{over=true;TM.lock=true;tmHold();tmShow();P.ok.push(ok);X.q[c.key]={r:ok?1:0,t:Date.now()};save();const ans=c.q.o?'':`<p>התשובה: <b dir="ltr">${c.q.a.map(esc).join(' / ')}</b></p>`;
     $('#ex').innerHTML=`<div class="box">${ans}<p>${esc(c.q.e)}</p>${it.x?script(it):''}</div>`;fwd('g','המשך');const go=()=>{P.i++;pstep()};on('g',go);$('#g').focus({preventScroll:true});$('#ex').scrollIntoView({block:'nearest'})};
   const judge=(a,b)=>{if(over)return;if(check(c,a)){fb.className='fb y';fb.textContent=tries?'נכון, בניסיון שני':'נכון';if(b)b.className='yes';bs.forEach(x=>x.disabled=true);fin(!tries)}
     else{tries++;fb.className='fb n';if(b){b.className='nope';b.disabled=true}if(tries<2)fb.textContent=c.it.t=='wf'&&c.q.q.startsWith('___')&&/^[a-z]/.test(a||'')?'לא נכון. המילה פותחת משפט, אז צריך אות גדולה':'לא נכון. נסה שוב';else{fb.textContent='לא נכון';bs.forEach(x=>{x.disabled=true;if(x.dataset.o=='0')x.className='yes'});fin(false)}}};
@@ -471,7 +485,7 @@ function pstep(){if(P.i>=P.qs.length)return pend();const c=P.qs[P.i],it=c.it,w=w
   const tk={rd:'read',lc:'ear',ls:'ear',wf:'form'}[it.t];if(tk)coach(tk)}
 function pend(){hush();main('');const n=P.qs.length,ok=P.ok.filter(Boolean).length,t=P.k;if(n){if(NUM[t]&&n>=3){const l=lvOf(t),z=ok/n>=.8?Math.min(3,l+1):ok/n<=.4?Math.max(1,l-1):l;X.lv[t]={l:z,t:Date.now()}}did(t);push()}
   const pl=plan(),cur=pl.find(z=>z.k==t),nx=pl.find(z=>!z.done);
-  draw(`<div class="mid">${rest()}<h1>${esc(P.name)}: הסבב הסתיים</h1>${score(ok,n,P.ok,'נכון בניסיון ראשון')}${ok<n?'<p class="sub">הטעויות נשמרו ויחזרו ב"חזרה על טעויות".</p>':''}</div>
+  draw(`<div class="mid">${rest()}<h1>${esc(P.name)}: הסבב הסתיים</h1>${score(ok,n,P.ok,'נכון בניסיון ראשון')}${tmSum()}${ok<n?'<p class="sub">הטעויות נשמרו ויחזרו ב"חזרה על טעויות".</p>':''}</div>
   <div class="foot"><button class="go" id="g">${cur&&!cur.done?'עוד סבב כזה':nx?'המשך: '+esc(nx.name):'למסך הבית'}</button><button class="link" id="ag" style="justify-self:center">${cur&&!cur.done||t=='err'?'מספיק לעכשיו':'עוד סבב כזה'}</button></div>`);
   on('g',()=>cur&&!cur.done?doTask(t):nx?doTask(nx.k):home());on('ag',()=>cur&&!cur.done||t=='err'?home():doTask(t))}
 // the way on after an answer: stays in view under a long explanation
@@ -480,11 +494,11 @@ function fwd(id,t){app.insertAdjacentHTML('beforeend',`<div class="foot nxt"><bu
 const words=s=>(s.match(/[A-Za-z0-9'’-]+/g)||[]).length;
 const TIPS=['עניתי בדיוק על הנושא','יש משפט פתיחה עם העמדה שלי ומשפט סיום','יש לפחות שני נימוקים','השתמשתי במילות קישור כמו however, therefore, in addition','בדקתי אותיות גדולות, נקודות ו-s בגוף שלישי'];
 const after2=it=>`<h2>בדיקה עצמית</h2><ul class="tick grp">${TIPS.map((t,i)=>`<li><label><input type="checkbox" id="tk${i}"> ${t}</label></li>`).join('')}</ul><details><summary>תשובה לדוגמה</summary><p dir="ltr" lang="en">${esc(it.m)}</p></details>`;
-function write(it){view='write';main('');const v=X.wr[it.id]?.x||'';let t0=Date.now();
-  draw(`<div class="top"><button class="link" id="exit">יציאה</button><span id="wc" dir="ltr"></span></div>${kindT('wr',TN.wr+': 90 עד 120 מילים. במבחן יש 12 דקות.')}<div class="cl sm" dir="ltr" lang="en">${esc(it.q)}</div><textarea id="tx" dir="ltr" lang="en" spellcheck="false" aria-label="החיבור שלך">${esc(v)}</textarea><div id="ex" class="foot"><button class="go" id="g">סיימתי</button></div>`);
-  const c=()=>{const n=words($('#tx').value),e=$('#wc');e.textContent=n+' words';e.className=n<90||n>120?'bad':'good'};c();
+function write(it){view='write';main('');tmSet(LIM.wr);const v=X.wr[it.id]?.x||'';let t0=Date.now();
+  draw(`<div class="top"><button class="link" id="exit">יציאה</button>${TBTN}<span id="wc" dir="ltr"></span></div>${kindT('wr',TN.wr+': 90 עד 120 מילים. במבחן יש 12 דקות.')}<div class="cl sm" dir="ltr" lang="en">${esc(it.q)}</div><textarea id="tx" dir="ltr" lang="en" spellcheck="false" aria-label="החיבור שלך">${esc(v)}</textarea><div id="ex" class="foot"><button class="go" id="g">סיימתי</button></div>`);
+  const c=()=>{const n=words($('#tx').value),e=$('#wc');e.textContent=n+' words';e.className=n<90||n>120?'bad':'good'};c();tmWire();
   $('#tx').addEventListener('input',e=>{c();X.wr[it.id]={x:e.target.value.slice(0,2000),t:Date.now()};save()});on('exit',exit);
-  on('g',()=>{did('wr');$('#ex').innerHTML=`<p class="sub">זמן כתיבה בדקות: ${Math.max(1,Math.round((Date.now()-t0)/6e4))}.</p>`+after2(it);fwd('h','למסך הבית');on('h',home)})}
+  on('g',()=>{did('wr');tmHold();$('#tmr').remove();$('#ex').innerHTML=(tmSum()||`<p class="sub">זמן כתיבה בדקות: ${Math.max(1,Math.round((Date.now()-t0)/6e4))}.</p>`)+after2(it);fwd('h','למסך הבית');on('h',home)})}
 // ---- full simulation, in the order of the real exam
 let F=null,tick=0;
 const simSaved=()=>{try{const f=JSON.parse(localStorage.getItem(SK));return f&&f.ep==X.ep&&Date.now()-f.t<864e5?f:null}catch{return null}};
@@ -530,10 +544,10 @@ function review(bad){view='res';let i=0;const step=()=>{if(i>=bad.length)return 
 // ---- official material, on the site of the National Institute (NITE)
 const SE={spring:'אביב',summer:'קיץ',autumn:'סתיו',winter:'חורף'};
 const OFF=[['autumn',2026,61],['summer',2026,61],['spring',2026,61],['winter',2025,61],['autumn',2025,60],['summer',2025,61],['spring',2025,61],['winter',2024,60],['summer',2024,60],['spring',2024,60],['autumn',2023,60],['summer',2023,60],['spring',2023,61],['winter',2023,61],['autumn',2022,60],['summer',2022,60],['spring',2022,61],['winter',2022,60],['winter',2021,61]];
-function official(){view='of';main('');const n=total('of')%(OFF.length*2),[s,y,k]=OFF[n>>1],b=n%2,u=`https://www.nite.org.il/wp-content/uploads/2026/10/psychometric_${s}_${y}_td.pdf`;
-  draw(`<div class="top"><button class="link" id="exit">חזרה</button></div><div class="mid qa"><h1>פרק אנגלית רשמי</h1><p>מועד ${SE[s]} ${y}, פרק ${b?'שני':'ראשון'}: 22 שאלות ב-20 דקות. אלה אותם סוגי שאלות כמו באמירנט: השלמת משפטים, ניסוח מחדש וקטעי קריאה.</p>
-  <ol><li><a href="${u}#page=${b?45:37}" target="_blank" rel="noopener">פתיחת הפרק באתר מאל"ו</a>, עמוד ${b?45:37} בקובץ.</li><li>להפעיל שעון של 20 דקות ולרשום תשובות על דף.</li><li>לבדוק מול <a href="${u}#page=${k}" target="_blank" rel="noopener">מפתח התשובות</a>, עמוד ${k} בקובץ.</li><li>לכל טעות: להבין למה התשובה הנכונה נכונה.</li></ol><label for="ok">כמה תשובות נכונות מתוך 22?</label><input id="ok" type="number" inputmode="numeric" min="0" max="22"><p class="fb n" id="fb" aria-live="polite"></p></div><button class="go" id="g">סיימתי את הפרק</button>`);
-  on('exit',home);on('g',()=>{const v=$('#ok').value;if(v===''||v<0||v>22){$('#fb').textContent='צריך לרשום מספר בין 0 ל-22.';return}X.of.push({t:Date.now(),k:'of',ok:+v,n:22});did('of');push();home()})}
+function official(){view='of';main('');tmSet(1200,false);const n=total('of')%(OFF.length*2),[s,y,k]=OFF[n>>1],b=n%2,u=`https://www.nite.org.il/wp-content/uploads/2026/10/psychometric_${s}_${y}_td.pdf`;
+  draw(`<div class="top"><button class="link" id="exit">חזרה</button>${TBTN}</div><div class="mid qa"><h1>פרק אנגלית רשמי</h1><p>מועד ${SE[s]} ${y}, פרק ${b?'שני':'ראשון'}: 22 שאלות ב-20 דקות. אלה אותם סוגי שאלות כמו באמירנט: השלמת משפטים, ניסוח מחדש וקטעי קריאה.</p>
+  <ol><li><a href="${u}#page=${b?45:37}" target="_blank" rel="noopener">פתיחת הפרק באתר מאל"ו</a>, עמוד ${b?45:37} בקובץ.</li><li>להפעיל את הטיימר למעלה, 20 דקות, ולרשום תשובות על דף.</li><li>לבדוק מול <a href="${u}#page=${k}" target="_blank" rel="noopener">מפתח התשובות</a>, עמוד ${k} בקובץ.</li><li>לכל טעות: להבין למה התשובה הנכונה נכונה.</li></ol><p class="sub" id="tmn"></p><label for="ok">כמה תשובות נכונות מתוך 22?</label><input id="ok" type="number" inputmode="numeric" min="0" max="22"><p class="fb n" id="fb" aria-live="polite"></p></div><button class="go" id="g">סיימתי את הפרק</button>`);
+  tmWire();on('exit',home);on('g',()=>{const v=$('#ok').value;if(v===''||v<0||v>22){$('#fb').textContent='צריך לרשום מספר בין 0 ל-22.';return}X.of.push({t:Date.now(),k:'of',ok:+v,n:22});did('of');push();home()})}
 function nite(){view='of';main('');const n=total('ni')%3+1,key=['2024/11/amirnet-answer-key-test-1','2024/11/amirnet-answer-key-test-2','2026/03/amirnet-answer-key-test-3'][n-1];
   draw(`<div class="top"><button class="link" id="exit">חזרה</button></div><div class="mid qa"><h1>מבחן התרגול הרשמי</h1><p>מאל"ו מפרסם שלושה מבחני אמירנט לתרגול, עם שעון, במסך שדומה לבחינה. היום עושים את מבחן ${n}.</p><ol><li><a href="https://amirnet-practice.nite.org.il/amirnet.html" target="_blank" rel="noopener">פתיחת מבחני התרגול</a>, ולבחור במבחן ${n}. עדיף במחשב.</li><li>לעשות את כל המבחן ברצף.</li><li>לבדוק מול <a href="https://www.nite.org.il/wp-content/uploads/${key}.pdf" target="_blank" rel="noopener">מפתח התשובות של מבחן ${n}</a>.</li></ol></div><button class="go" id="g">סיימתי את המבחן</button>`);
   on('exit',home);on('g',()=>{did('ni');push();home()})}
